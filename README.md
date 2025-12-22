@@ -11,7 +11,10 @@ Wokflower helps you transform raster images into clean, print-ready artwork suit
 - **🔍 Automatic Contour Detection** - Intelligently detect edges and shapes in images
 - **🎨 Raster to Vector Conversion** - Convert bitmap images to scalable SVG format
 - **📐 Layer Separation** - Separate elements by color, contour, or hierarchy
+- **🎯 Region Detection & Extraction** - Automatically find and isolate logos, text, and shapes
+- **🏦 Logo Bank & Matching** - Store clean logos and auto-replace detected instances
 - **💾 Multi-Format Export** - Export to SVG (vector) and PNG (raster) formats
+- **🖥️ Desktop GUI** - User-friendly graphical interface with live preview
 - **⚡ Batch Processing** - Process multiple images efficiently
 - **🎯 Print-Ready Output** - Optimized for vinyl cutters and printing
 
@@ -61,6 +64,28 @@ Wokflower helps you transform raster images into clean, print-ready artwork suit
 
 ## 📖 Usage
 
+### Graphical User Interface (Recommended)
+
+**Launch the GUI:**
+```bash
+# Method 1: Via CLI command
+wokflower gui
+
+# Method 2: Direct launcher
+python run_gui.py
+
+# Method 3: As module
+python -m wokflower.gui.main_window
+```
+
+**GUI Features:**
+- **Visual Workflow** - Drag & drop images, see results instantly
+- **Processing Panel** - Vectorize, detect contours, separate layers
+- **Region Detection** - Find and extract logos, text, shapes
+- **Logo Bank** - Manage logo library, match and replace logos
+- **Interactive Viewer** - Zoom, pan, click to select regions
+- **Live Preview** - See changes in real-time
+
 ### Command Line Interface
 
 **Basic usage:**
@@ -79,6 +104,39 @@ wokflower vectorize input.png --threshold 128 -o output.svg
 
 # Export to multiple formats
 wokflower export input.png -o output.svg output.png
+```
+
+**Region Detection:**
+```bash
+# Detect all regions
+wokflower detect-regions input.png -o regions/
+
+# Detect only logos
+wokflower detect-regions input.png --type logos
+
+# Highlight regions on image
+wokflower highlight-regions input.png -o annotated.png
+```
+
+**Logo Bank Operations:**
+```bash
+# Add logo to bank
+wokflower logo-bank add logo.png --name "Nike" --category brands
+
+# List all logos
+wokflower logo-bank list
+
+# Search logos
+wokflower logo-bank list --category brands --search nike
+
+# Get statistics
+wokflower logo-bank stats
+
+# Replace logos in image
+wokflower replace-logos input.png output.png --threshold 0.7
+
+# Match a specific logo
+wokflower match-logo input.png "Nike"
 ```
 
 ### Python API
@@ -169,11 +227,19 @@ mypy wokflower/
 wokflower/
 ├── wokflower/          # Main package
 │   ├── core/           # Core processing modules
+│   ├── regions/        # Region detection and classification
+│   ├── logo/           # Logo bank and matching
 │   ├── utils/          # Utility functions
+│   ├── gui/            # Desktop GUI (PySide6)
 │   └── cli/            # CLI interface
 ├── tests/              # Test suite
+├── logo_bank/          # Logo library storage
+│   ├── brands/         # Brand logos
+│   ├── custom/         # User logos
+│   └── templates/      # Design templates
 ├── examples/           # Example images
 ├── docs/               # Documentation
+├── run_gui.py          # GUI launcher
 └── scripts/            # Utility scripts
 ```
 
@@ -250,6 +316,8 @@ Built with:
 - [NumPy](https://numpy.org/) - Numerical computing
 - [Pillow](https://python-pillow.org/) - Image manipulation
 - [svgwrite](https://github.com/mozman/svgwrite) - SVG generation
+- [PySide6](https://www.qt.io/qt-for-python) - Desktop GUI framework
+- [Click](https://click.palletsprojects.com/) - CLI framework
 
 ---
 
@@ -262,27 +330,46 @@ Built with:
 
 ## 🗺️ Roadmap
 
-### Phase 1 - Core Functionality (Current)
+### Phase A - Core Functionality ✅ Complete
 - ✅ Project setup and structure
-- ⏳ Image loading and validation
-- ⏳ Contour detection
-- ⏳ Vectorization
-- ⏳ Layer separation
-- ⏳ SVG/PNG export
-- ⏳ CLI interface
+- ✅ Image loading and validation
+- ✅ Contour detection with OpenCV
+- ✅ Raster to vector conversion (pypotrace)
+- ✅ Layer separation (color, contour, hue)
+- ✅ SVG/PNG export with multiple formats
+- ✅ CLI interface with Click
+- ✅ Image preprocessing utilities
 
-### Phase 2 - Enhanced Features
-- 🔜 GUI interface (PyQt5)
-- 🔜 Advanced color separation
-- 🔜 Batch processing
-- 🔜 Image preprocessing tools
-- 🔜 Template library
+### Phase B - Region Detection ✅ Complete
+- ✅ Automatic region detection (logos, text, shapes)
+- ✅ Region classification with ML features
+- ✅ Bounding box management and NMS
+- ✅ Region extraction and isolation
+- ✅ Flexible region selection system
 
-### Phase 3 - Professional Tools
-- 🔜 Web interface
-- 🔜 Cloud processing
-- 🔜 Integration with design tools
-- 🔜 Plugin system
+### Phase C - Logo Bank ✅ Complete
+- ✅ Logo library management with categories
+- ✅ Multi-algorithm matching (ORB, template, histogram)
+- ✅ Automatic logo replacement with blending
+- ✅ Search and statistics
+- ✅ JSON-based indexing
+
+### Phase D - Desktop GUI ✅ Complete
+- ✅ PySide6-based desktop application
+- ✅ Interactive image viewer with zoom/pan
+- ✅ Processing panel (vectorize, layers, contours)
+- ✅ Region detection panel with live preview
+- ✅ Logo bank browser and matching interface
+- ✅ Real-time visual feedback
+
+### Phase E - Future Enhancements 🔜
+- 🔜 Automatic logo download from seeklogo.com
+- 🔜 Logo search by theme or brand
+- 🔜 Web interface (Flask + React)
+- 🔜 Batch processing with queue
+- 🔜 Plugin system for extensions
+- 🔜 Integration with design tools (Inkscape, GIMP)
+- 🔜 Cloud processing and storage
 
 ---
 

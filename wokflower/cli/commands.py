@@ -766,6 +766,26 @@ def match_logo(input_path: str, top_k: int) -> None:
         sys.exit(1)
 
 
+@cli.command()
+def gui() -> None:
+    """Launch graphical user interface."""
+    try:
+        from wokflower.gui.main_window import main as gui_main
+
+        click.echo("🚀 Launching Wokflower GUI...")
+        gui_main()
+
+    except ImportError as e:
+        click.echo(
+            "✗ GUI dependencies not installed. Install with: pip install PySide6",
+            err=True,
+        )
+        sys.exit(1)
+    except Exception as e:
+        click.echo(f"✗ Error launching GUI: {e}", err=True)
+        sys.exit(1)
+
+
 def main() -> int:
     """Main entry point."""
     cli()
