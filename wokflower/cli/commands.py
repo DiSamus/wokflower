@@ -314,6 +314,235 @@ def info() -> None:
         click.echo("  ✗ svgwrite: Not installed")
 
 
+@cli.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option(
+    "-o",
+    "--output-dir",
+    type=click.Path(),
+    default="regions",
+    help="Output directory for regions",
+)
+@click.option(
+    "--detect-type",
+    type=click.Choice(["all", "logos", "text", "shapes"]),
+    default="all",
+    help="Type of regions to detect",
+)
+@click.option(
+    "--min-size",
+    type=int,
+    default=500,
+    help="Minimum region size in pixels",
+)
+@click.option(
+    "--save-preview",
+    is_flag=True,
+    help="Save preview image with highlighted regions",
+)
+def detect_regions(
+    input_path: str,
+    output_dir: str,
+    detect_type: str,
+    min_size: int,
+    save_preview: bool,
+) -> None:
+    """Detect and extract regions of interest (logos, text, shapes)."""
+    click.echo(f"Detecting regions in: {input_path}")
+
+    try:
+        from wokflower.regions import RegionDetector
+        from wokflower.regions.region_extractor import RegionExtractor
+
+        # Load image
+        loader = ImageLoader()
+        image = loader.load(input_path)
+
+        # Detect regions
+        detector = RegionDetector(min_region_size=min_size)
+
+        if detect_type == "logos":
+            regions = detector.detect_logos(image)
+            click.echo(f"  Found {len(regions)} logo regions")
+        elif detect_type == "text":
+            regions = detector.detect_text_regions(image)
+            click.echo(f"  Found {len(regions)} text regions")
+        elif detect_type == "shapes":
+            regions = detector.detect_shapes(image)
+            click.echo(f"  Found {len(regions)} shape regions")
+        else:
+            regions = detector.detect_all_regions(image)
+            click.echo(f"  Found {len(regions)} total regions")
+
+        if not regions:
+            click.echo("  No regions detected.")
+            return
+
+        # Show region summary
+        click.echo("\nRegion Summary:")
+        for i, region in enumerate(regions):
+            region_type = (
+                region.region_type.value
+                if hasattr(region.region_type, "value")
+                else "unknown"
+            )
+            click.echo(
+                f"  Region {i + 1}: {region_type} "
+                f"(area: {region.area}, confidence: {region.confidence:.2f})"
+            )
+
+        # Save regions
+        click.echo(f"\nSaving regions to: {output_dir}/")
+        saved_paths = RegionExtractor.save_regions(
+            image, regions, output_dir
+        )
+        click.echo(f"  Saved {len(saved_paths)} regions")
+
+        # Save preview if requested
+        if save_preview:
+            preview = RegionExtractor.create_region_preview(image, regions)
+            preview_path = os.path.join(output_dir, "preview.png")
+            exporter = Exporter()
+            exporter.save_png(preview, preview_path)
+            click.echo(f"  Saved preview to: {preview_path}")
+
+        click.echo(f"\n✓ Done!")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
+@cli.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option(
+    "-o",
+    "--output",
+    type=click.Path(),
+    required=True,
+    help="Output image path with highlighted regions",
+)
+@click.option(
+    "--region-type",
+    type=click.Choice(["all", "logo", "text", "shape", "image"]),
+    default="all",
+    help="Only highlight this region type",
+)
+def highlight_regions(
+    input_path: str, output: str, region_type: str
+) -> None:
+    """Highlight detected regions in image."""
+    click.echo(f"Highlighting regions in: {input_path}")
+
+    try:
+        from wokflower.regions import RegionDetector
+        from wokflower.regions.region_extractor import RegionExtractor
+
+        # Load image
+        loader = ImageLoader()
+        image = loader.load(input_path)
+
+        # Detect regions
+        detector = RegionDetector()
+        regions = detector.detect_all_regions(image)
+
+        click.echo(f"  Detected {len(regions)} regions")
+
+        # Create preview
+        highlight_type = None if region_type == "all" else region_type
+        preview = RegionExtractor.create_region_preview(
+            image, regions, highlight_type=highlight_type
+        )
+
+        # Save
+        exporter = Exporter()
+        exporter.save_png(preview, output)
+
+        click.echo(f"✓ Saved to: {output}")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
+@cli.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option(
+    "--type",
+    "region_type",
+    type=click.Choice(["logo", "text", "shape"]),
+    help="Filter by region type",
+)
+@click.option(
+    "--min-area",
+    type=int,
+    help="Minimum area in pixels",
+)
+@click.option(
+    "--max-area",
+    type=int,
+    help="Maximum area in pixels",
+)
+def list_regions(
+    input_path: str,
+    region_type: Optional[str],
+    min_area: Optional[int],
+    max_area: Optional[int],
+) -> None:
+    """List all detected regions with details."""
+    click.echo(f"Analyzing regions in: {input_path}")
+
+    try:
+        from wokflower.regions import RegionDetector, RegionSelector, RegionType
+
+        # Load image
+        loader = ImageLoader()
+        image = loader.load(input_path)
+
+        # Detect regions
+        detector = RegionDetector()
+        regions = detector.detect_all_regions(image)
+
+        # Apply filters
+        selector = RegionSelector()
+
+        if region_type:
+            region_enum = RegionType(region_type)
+            regions = selector.select_by_type(regions, region_enum)
+
+        if min_area or max_area:
+            regions = selector.select_by_size(
+                regions,
+                min_area=min_area or 0,
+                max_area=max_area or float("inf"),
+            )
+
+        # Display results
+        click.echo(f"\nFound {len(regions)} matching regions:\n")
+
+        for i, region in enumerate(regions):
+            x, y, w, h = region.bbox
+            region_type_str = (
+                region.region_type.value
+                if hasattr(region.region_type, "value")
+                else "unknown"
+            )
+
+            click.echo(f"Region {i + 1}:")
+            click.echo(f"  Type: {region_type_str}")
+            click.echo(f"  BBox: ({x}, {y}, {w}, {h})")
+            click.echo(f"  Area: {region.area} pixels")
+            click.echo(f"  Confidence: {region.confidence:.2f}")
+            click.echo(
+                f"  Aspect Ratio: {region.properties.get('aspect_ratio', 0):.2f}"
+            )
+            click.echo("")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
 def main() -> int:
     """Main entry point."""
     cli()
