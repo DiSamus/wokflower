@@ -5,6 +5,7 @@ This package provides tools for:
 - Raster to vector conversion
 - Layer separation
 - Region detection and extraction
+- Logo bank and matching
 - Export to SVG/PNG formats
 """
 
@@ -23,6 +24,11 @@ from wokflower.regions.bbox_manager import BoundingBoxManager, BoundingBox
 from wokflower.regions.region_classifier import RegionClassifier
 from wokflower.regions.region_selector import RegionSelector
 
+# Logo bank modules
+from wokflower.logo.logo_bank import LogoBank, LogoEntry
+from wokflower.logo.logo_matcher import LogoMatcher, MatchResult
+from wokflower.logo.logo_replacer import LogoReplacer
+
 __all__ = [
     # Core modules
     "ImageLoader",
@@ -38,4 +44,10 @@ __all__ = [
     "BoundingBox",
     "RegionClassifier",
     "RegionSelector",
+    # Logo modules
+    "LogoBank",
+    "LogoEntry",
+    "LogoMatcher",
+    "MatchResult",
+    "LogoReplacer",
 ]

@@ -543,6 +543,229 @@ def list_regions(
         sys.exit(1)
 
 
+@cli.group()
+def logo_bank() -> None:
+    """Manage logo bank (add, remove, search logos)."""
+    pass
+
+
+@logo_bank.command()
+@click.argument("logo_path", type=click.Path(exists=True))
+@click.option("--name", required=True, help="Logo name/identifier")
+@click.option(
+    "--category",
+    type=click.Choice(["brands", "custom", "templates"]),
+    default="custom",
+    help="Logo category",
+)
+@click.option("--tags", help="Comma-separated tags")
+@click.option("--description", default="", help="Logo description")
+def add(logo_path: str, name: str, category: str, tags: str, description: str) -> None:
+    """Add a logo to the bank."""
+    try:
+        from wokflower.logo import LogoBank
+
+        bank = LogoBank()
+
+        # Parse tags
+        tag_list = [t.strip() for t in tags.split(",")] if tags else []
+
+        # Add logo
+        entry = bank.add_logo(
+            logo_path=logo_path,
+            name=name,
+            category=category,
+            tags=tag_list,
+            description=description,
+        )
+
+        click.echo(f"✓ Added logo '{name}' to bank")
+        click.echo(f"  Category: {entry.category}")
+        click.echo(f"  Path: {entry.path}")
+        if entry.tags:
+            click.echo(f"  Tags: {', '.join(entry.tags)}")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
+@logo_bank.command()
+@click.option("--query", default="", help="Search query")
+@click.option(
+    "--category",
+    type=click.Choice(["brands", "custom", "templates"]),
+    help="Filter by category",
+)
+@click.option("--tags", help="Filter by tags (comma-separated)")
+def list(query: str, category: str, tags: str) -> None:
+    """List logos in the bank."""
+    try:
+        from wokflower.logo import LogoBank
+
+        bank = LogoBank()
+
+        # Parse tags
+        tag_list = [t.strip() for t in tags.split(",")] if tags else None
+
+        # Search
+        logos = bank.search_logos(query=query, category=category, tags=tag_list)
+
+        if not logos:
+            click.echo("No logos found.")
+            return
+
+        click.echo(f"\nFound {len(logos)} logo(s):\n")
+
+        for logo in logos:
+            click.echo(f"  {logo.name}")
+            click.echo(f"    Category: {logo.category}")
+            click.echo(f"    Path: {logo.path}")
+            if logo.description:
+                click.echo(f"    Description: {logo.description}")
+            if logo.tags:
+                click.echo(f"    Tags: {', '.join(logo.tags)}")
+            if logo.metadata:
+                if "width" in logo.metadata and "height" in logo.metadata:
+                    click.echo(
+                        f"    Size: {logo.metadata['width']}x{logo.metadata['height']}"
+                    )
+            click.echo("")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
+@logo_bank.command()
+def stats() -> None:
+    """Show logo bank statistics."""
+    try:
+        from wokflower.logo import LogoBank
+
+        bank = LogoBank()
+        stats = bank.get_statistics()
+
+        click.echo("\nLogo Bank Statistics:")
+        click.echo(f"  Total logos: {stats['total_logos']}")
+        click.echo("\n  By category:")
+        for category, count in stats["by_category"].items():
+            click.echo(f"    {category}: {count}")
+        click.echo(f"\n  Total tags: {stats['total_tags']}")
+        click.echo(f"  Unique tags: {stats['unique_tags']}")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
+@cli.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option(
+    "-o",
+    "--output",
+    type=click.Path(),
+    required=True,
+    help="Output image path",
+)
+@click.option(
+    "--min-confidence",
+    type=float,
+    default=0.5,
+    help="Minimum confidence for replacement",
+)
+def replace_logos(input_path: str, output: str, min_confidence: float) -> None:
+    """Detect logos and replace with clean versions from bank."""
+    click.echo(f"Processing: {input_path}")
+
+    try:
+        from wokflower.logo import LogoBank, LogoMatcher, LogoReplacer
+        from wokflower.regions import RegionDetector
+
+        # Load image
+        loader = ImageLoader()
+        image = loader.load(input_path)
+
+        # Detect logo regions
+        click.echo("  Detecting logo regions...")
+        detector = RegionDetector()
+        logos = detector.detect_logos(image)
+        click.echo(f"  Found {len(logos)} potential logos")
+
+        if not logos:
+            click.echo("  No logos detected. Saving original.")
+            exporter = Exporter()
+            exporter.save_png(image, output)
+            return
+
+        # Initialize logo bank and replacer
+        bank = LogoBank()
+        matcher = LogoMatcher(bank)
+        replacer = LogoReplacer(bank, matcher)
+
+        # Replace logos
+        click.echo("  Matching and replacing logos...")
+        result, matches = replacer.replace_multiple(
+            image, logos, min_confidence=min_confidence
+        )
+
+        click.echo(f"  Replaced {len(matches)} logo(s):")
+        for region, match in matches:
+            click.echo(
+                f"    - {match.logo_entry.name} "
+                f"(confidence: {match.confidence:.2f})"
+            )
+
+        # Save result
+        exporter = Exporter()
+        exporter.save_png(result, output)
+
+        click.echo(f"\n✓ Saved to: {output}")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
+@cli.command()
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option("--top-k", type=int, default=3, help="Number of matches to show")
+def match_logo(input_path: str, top_k: int) -> None:
+    """Find matching logos in bank for an image."""
+    click.echo(f"Searching for matches: {input_path}")
+
+    try:
+        from wokflower.logo import LogoBank, LogoMatcher
+
+        # Load image
+        loader = ImageLoader()
+        image = loader.load(input_path)
+
+        # Initialize matcher
+        bank = LogoBank()
+        matcher = LogoMatcher(bank)
+
+        # Find matches
+        matches = matcher.find_matches(image, top_k=top_k)
+
+        if not matches:
+            click.echo("  No matches found in logo bank.")
+            return
+
+        click.echo(f"\nTop {len(matches)} matches:\n")
+
+        for i, match in enumerate(matches, 1):
+            click.echo(f"{i}. {match.logo_entry.name}")
+            click.echo(f"   Similarity: {match.similarity_score:.2f}")
+            click.echo(f"   Confidence: {match.confidence:.2f}")
+            click.echo(f"   Category: {match.logo_entry.category}")
+            click.echo("")
+
+    except Exception as e:
+        click.echo(f"✗ Error: {e}", err=True)
+        sys.exit(1)
+
+
 def main() -> int:
     """Main entry point."""
     cli()
