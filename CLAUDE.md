@@ -4,28 +4,53 @@ This document serves as a comprehensive guide for AI assistants (like Claude) wo
 
 ## 📋 Document Status
 
-**Last Updated:** 2025-12-02
-**Repository Status:** New/Empty Repository
-**Project Stage:** Initial Setup
+**Last Updated:** 2025-12-22
+**Repository Status:** Active Development
+**Project Stage:** Initial Implementation
 
-> ⚠️ **Note:** This is a new repository with no commits yet. This document will be updated as the project structure and codebase evolve. AI assistants should update this file whenever significant changes are made to the project structure or workflows.
+> 📌 **Note:** This document is actively maintained. AI assistants should update this file whenever significant changes are made to the project structure or workflows.
 
 ---
 
 ## 🎯 Project Overview
 
 ### Purpose
-[To be documented: Describe the main purpose and goals of the Wokflower project]
+
+**Wokflower** is an image processing application designed to help users create high-quality decals/stickers for printing. The application takes raster images and processes them to produce clean, printable output suitable for vinyl cutting, screen printing, or digital printing.
+
+**Key Use Cases:**
+- Converting logos and graphics to vector format for scaling without quality loss
+- Isolating design elements (lettering, lines, logos) from complex images
+- Separating image layers by color or contour for multi-layer printing
+- Preparing artwork for vinyl cutters, screen printing, and other reproduction methods
 
 ### Technology Stack
-[To be documented as technologies are chosen]
 
-**Anticipated Areas:**
-- **Frontend:** [e.g., React, Vue, Angular, etc.]
-- **Backend:** [e.g., Node.js, Python, Go, etc.]
-- **Database:** [e.g., PostgreSQL, MongoDB, etc.]
-- **Infrastructure:** [e.g., Docker, Kubernetes, etc.]
-- **Testing:** [e.g., Jest, Pytest, etc.]
+**Language:** Python 3.10+
+
+**Core Libraries:**
+- **OpenCV (cv2)** - Image processing, contour detection, edge detection
+- **NumPy** - Array operations and numerical processing
+- **Pillow (PIL)** - Image file I/O and basic manipulation
+- **potrace** - Raster to vector conversion (bitmap tracing)
+- **svgwrite** - SVG file generation and manipulation
+- **CairoSVG** - SVG to PNG rendering
+
+**Interface (Phase 1):**
+- **CLI (Command Line Interface)** - Initial implementation for rapid development
+
+**Future Enhancements:**
+- **PyQt5/PySide6** - Desktop GUI for visual editing
+- **Flask + React** - Web interface for browser-based processing
+
+**Testing:**
+- **pytest** - Unit and integration testing
+- **pytest-cov** - Code coverage reporting
+
+**Development Tools:**
+- **Black** - Code formatting
+- **Flake8** - Linting
+- **mypy** - Type checking
 
 ---
 
@@ -33,24 +58,56 @@ This document serves as a comprehensive guide for AI assistants (like Claude) wo
 
 ```
 wokflower/
-├── .git/                    # Git repository data
-├── CLAUDE.md               # This file - AI assistant guide
-└── [More to be added]      # Project files will be organized here
-```
-
-### Expected Structure (To Be Implemented)
-
-```
-wokflower/
-├── src/                    # Source code
-├── tests/                  # Test files
-├── docs/                   # Documentation
-├── config/                 # Configuration files
-├── scripts/                # Build and utility scripts
-├── .github/                # GitHub workflows and templates
-├── README.md               # Project readme
-├── CLAUDE.md              # This file
-└── [package.json|requirements.txt|go.mod|etc.]  # Dependency management
+├── .git/                       # Git repository data
+├── .gitignore                  # Git ignore patterns
+├── CLAUDE.md                   # This file - AI assistant guide
+├── README.md                   # Project documentation and usage guide
+├── requirements.txt            # Python dependencies
+├── requirements-dev.txt        # Development dependencies
+├── setup.py                    # Package installation configuration
+├── pyproject.toml              # Python project configuration (Black, mypy)
+│
+├── wokflower/                  # Main package directory
+│   ├── __init__.py            # Package initialization
+│   ├── __main__.py            # CLI entry point
+│   ├── core/                  # Core processing modules
+│   │   ├── __init__.py
+│   │   ├── image_loader.py    # Image loading and validation
+│   │   ├── contour_detector.py # Contour detection algorithms
+│   │   ├── vectorizer.py      # Raster to vector conversion
+│   │   ├── layer_separator.py # Layer separation by color/contour
+│   │   └── exporter.py        # SVG/PNG export functionality
+│   ├── utils/                 # Utility functions
+│   │   ├── __init__.py
+│   │   ├── color_utils.py     # Color manipulation and analysis
+│   │   ├── geometry_utils.py  # Geometric operations
+│   │   └── validators.py      # Input validation
+│   └── cli/                   # CLI interface
+│       ├── __init__.py
+│       └── commands.py        # Command definitions
+│
+├── tests/                     # Test files
+│   ├── __init__.py
+│   ├── test_image_loader.py
+│   ├── test_contour_detector.py
+│   ├── test_vectorizer.py
+│   ├── test_layer_separator.py
+│   ├── test_exporter.py
+│   └── fixtures/              # Test images and data
+│       └── sample_images/
+│
+├── examples/                  # Example images and outputs
+│   ├── input/                 # Sample input images
+│   └── output/                # Example processed outputs
+│
+├── docs/                      # Documentation
+│   ├── architecture.md        # System architecture
+│   ├── algorithms.md          # Processing algorithms explained
+│   └── api.md                 # API documentation
+│
+└── scripts/                   # Utility scripts
+    ├── install_potrace.sh     # Install potrace dependency
+    └── benchmark.py           # Performance benchmarking
 ```
 
 ---
@@ -115,70 +172,116 @@ git push origin <branch-name>
 
 ### Code Style
 
-[To be documented based on language choice]
+**Python Style Guide:** PEP 8 compliance enforced by Black and Flake8
 
 **Key Points:**
-- Use consistent indentation (spaces vs tabs)
-- Follow language-specific style guides (e.g., PEP 8 for Python, Airbnb for JavaScript)
-- Use linters and formatters (e.g., ESLint, Prettier, Black, gofmt)
-- Maximum line length: [to be decided]
+- **Indentation:** 4 spaces (no tabs)
+- **Line Length:** 88 characters (Black default)
+- **Imports:** Grouped and sorted (stdlib, third-party, local)
+- **Type Hints:** Required for all function signatures
+- **Docstrings:** Required for all public functions, classes, and modules (Google style)
 
 ### File Naming
 
-[To be documented]
-- Use descriptive names: `userAuthentication.js` not `ua.js`
-- Follow language conventions: `snake_case` for Python, `camelCase` for JavaScript
-- Test files: `[filename].test.js` or `test_[filename].py`
+**Python Conventions:**
+- Module files: `snake_case.py` (e.g., `image_loader.py`, `contour_detector.py`)
+- Class files: `snake_case.py` containing `PascalCase` classes
+- Test files: `test_<module_name>.py` (e.g., `test_image_loader.py`)
+- Use descriptive names that reflect the file's purpose
 
 ### Function and Variable Naming
 
-- **Functions:** Use verbs (e.g., `getUserData`, `calculateTotal`, `isValid`)
-- **Variables:** Use nouns (e.g., `userData`, `totalPrice`, `isActive`)
-- **Constants:** Use UPPER_SNAKE_CASE (e.g., `MAX_RETRIES`, `API_URL`)
-- **Boolean variables:** Start with `is`, `has`, `can`, etc. (e.g., `isLoading`, `hasPermission`)
+**Python Conventions:**
+- **Functions:** `snake_case` with verbs (e.g., `load_image`, `detect_contours`, `export_svg`)
+- **Variables:** `snake_case` with nouns (e.g., `image_data`, `contour_list`, `output_path`)
+- **Constants:** `UPPER_SNAKE_CASE` (e.g., `MAX_IMAGE_SIZE`, `DEFAULT_THRESHOLD`, `SUPPORTED_FORMATS`)
+- **Classes:** `PascalCase` (e.g., `ImageLoader`, `ContourDetector`, `VectorExporter`)
+- **Private members:** Prefix with single underscore (e.g., `_process_internal`, `_cached_data`)
+- **Boolean variables:** Start with `is_`, `has_`, `can_` (e.g., `is_valid`, `has_alpha`, `can_vectorize`)
 
 ---
 
 ## 🧪 Testing Strategy
 
 ### Test Structure
-[To be documented]
 
-**Expected:**
-- Unit tests for individual functions/components
-- Integration tests for component interactions
-- End-to-end tests for critical user flows
-- Test coverage target: [e.g., 80%+]
+**Framework:** pytest with pytest-cov for coverage
+
+**Test Types:**
+- **Unit Tests:** Individual functions in isolation (mocked dependencies)
+- **Integration Tests:** Module interactions (e.g., loader → detector → exporter)
+- **Visual Tests:** Verify output quality by comparing with reference images
+- **Performance Tests:** Ensure processing times are acceptable for various image sizes
+
+**Test Coverage Target:** Minimum 80% code coverage
 
 ### Running Tests
+
 ```bash
-[To be documented with specific commands]
-# npm test
-# pytest
-# go test ./...
+# Run all tests
+pytest
+
+# Run with coverage report
+pytest --cov=wokflower --cov-report=html
+
+# Run specific test file
+pytest tests/test_contour_detector.py
+
+# Run with verbose output
+pytest -v
+
+# Run tests matching a pattern
+pytest -k "contour"
 ```
+
+### Test Fixtures
+
+Located in `tests/fixtures/sample_images/`:
+- Simple geometric shapes (circles, squares, triangles)
+- Complex logos with multiple colors
+- Photographs with various subjects
+- Edge cases (very small, very large, transparent backgrounds)
 
 ---
 
 ## 🔧 Configuration Management
 
 ### Environment Variables
-[To be documented]
+
+Currently not required for core functionality. May be added in the future for:
+- Custom potrace binary path
+- Default output directories
+- Processing parameters (memory limits, thread count)
 
 **Guidelines:**
 - Never commit secrets or API keys to the repository
-- Use `.env` files for local development (add to `.gitignore`)
-- Document all required environment variables
-- Use environment-specific configs: `.env.development`, `.env.production`
+- Use `.env` files if needed (add to `.gitignore`)
+- Document all environment variables in README.md
 
 ### Configuration Files
-[To be documented as they're added]
 
-Common files to expect:
-- Package manager config (package.json, requirements.txt, etc.)
-- Build tool config (webpack.config.js, vite.config.js, etc.)
-- Linter/formatter config (.eslintrc, .prettierrc, etc.)
-- CI/CD config (.github/workflows/, .gitlab-ci.yml, etc.)
+**Current Configuration:**
+- `pyproject.toml` - Black, mypy, and build system configuration
+- `requirements.txt` - Production dependencies
+- `requirements-dev.txt` - Development dependencies (testing, linting)
+- `setup.py` - Package metadata and installation
+- `.gitignore` - Ignore patterns (cache, output, virtual envs)
+
+**Black Configuration** (in pyproject.toml):
+```toml
+[tool.black]
+line-length = 88
+target-version = ['py310']
+```
+
+**mypy Configuration** (in pyproject.toml):
+```toml
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+```
 
 ---
 
@@ -194,7 +297,33 @@ Common files to expect:
 5. Keep dependencies up to date
 
 ### Current Dependencies
-[To be documented]
+
+**Production (requirements.txt):**
+```
+opencv-python>=4.8.0      # Image processing and contour detection
+numpy>=1.24.0             # Numerical operations
+Pillow>=10.0.0            # Image I/O and manipulation
+pypotrace>=0.2.0          # Raster to vector conversion
+svgwrite>=1.4.3           # SVG generation
+cairosvg>=2.7.0           # SVG to PNG rendering
+click>=8.1.0              # CLI framework (if using Click)
+```
+
+**Development (requirements-dev.txt):**
+```
+pytest>=7.4.0             # Testing framework
+pytest-cov>=4.1.0         # Coverage reporting
+black>=23.7.0             # Code formatting
+flake8>=6.1.0             # Linting
+mypy>=1.5.0               # Type checking
+```
+
+**System Dependencies:**
+- Python 3.10 or higher
+- potrace (system binary) - Install via package manager
+  - Ubuntu/Debian: `sudo apt-get install potrace`
+  - macOS: `brew install potrace`
+  - Windows: Download from potrace.sourceforge.net
 
 ---
 
@@ -333,6 +462,13 @@ If you encounter issues or need clarification:
 
 ## 📝 Changelog
 
+### 2025-12-22
+- Updated with full Wokflower project specifications
+- Added Python technology stack details
+- Documented complete project structure
+- Added dependencies and configuration information
+- Added project-specific processing algorithms and patterns
+
 ### 2025-12-02
 - Initial CLAUDE.md creation
 - Repository initialized
@@ -342,19 +478,96 @@ If you encounter issues or need clarification:
 
 ## 🎓 Project-Specific Notes
 
-[This section should be updated with project-specific information as it becomes available]
+### Image Processing Pipeline
+
+**Standard Processing Flow:**
+1. **Load Image** → Validate format, size, color space
+2. **Preprocess** → Resize if needed, convert color space, enhance contrast
+3. **Detect Contours** → Apply edge detection, find contours, filter noise
+4. **Separate Layers** → Group contours by color, proximity, or hierarchy
+5. **Vectorize** → Convert raster contours to vector paths
+6. **Export** → Generate SVG/PNG with proper scaling and metadata
 
 ### Common Patterns
-[Document common code patterns used in the project]
+
+**Error Handling:**
+```python
+# Always validate inputs and provide helpful error messages
+def load_image(path: str) -> np.ndarray:
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Image not found: {path}")
+
+    image = cv2.imread(path)
+    if image is None:
+        raise ValueError(f"Unable to read image: {path}")
+
+    return image
+```
+
+**Resource Management:**
+```python
+# Use context managers for file operations
+with open(output_path, 'wb') as f:
+    svg_drawing.write(f)
+```
+
+**Configuration:**
+```python
+# Use dataclasses for configuration objects
+from dataclasses import dataclass
+
+@dataclass
+class ContourConfig:
+    threshold: int = 127
+    min_area: int = 100
+    max_area: int = 100000
+    blur_kernel: tuple[int, int] = (5, 5)
+```
 
 ### Gotchas and Known Issues
-[Document any quirks, workarounds, or known issues]
+
+**OpenCV Color Spaces:**
+- OpenCV uses BGR by default, not RGB
+- Always convert when interfacing with other libraries: `cv2.cvtColor(img, cv2.COLOR_BGR2RGB)`
+
+**Contour Detection:**
+- Very small contours are often noise - filter by area
+- Contour hierarchy is important for nested shapes (e.g., letters with holes)
+- Different threshold values dramatically affect results
+
+**Potrace:**
+- Requires binary (black/white) input images
+- Works best with clean, high-contrast images
+- May need preprocessing (thresholding, morphological operations)
+
+**Memory Usage:**
+- Large images can consume significant memory
+- Consider downscaling very large images before processing
+- Use `cv2.resize()` with appropriate interpolation
 
 ### Performance Considerations
-[Document any performance-critical areas or optimization strategies]
+
+**Optimization Strategies:**
+1. **Image Resizing** - Process at lower resolution when possible, upscale vectors
+2. **Caching** - Cache intermediate results for repeated operations
+3. **Parallel Processing** - Use multiprocessing for batch operations
+4. **Algorithm Selection** - Choose appropriate contour detection methods based on image type
+
+**Benchmarks to Track:**
+- Time to process 1MB image
+- Time to process 10MB image
+- Memory usage for various image sizes
+- SVG generation time vs. image complexity
 
 ### Third-Party Integrations
-[Document external services, APIs, or integrations]
+
+**Current:**
+- **potrace** - System binary for vectorization (must be installed separately)
+
+**Potential Future Integrations:**
+- **Inkscape** - For advanced SVG manipulation
+- **ImageMagick** - For additional image format support
+- **GIMP/Krita** - Potential plugin development
 
 ---
 
